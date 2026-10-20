@@ -1,21 +1,15 @@
 from database import getConnection
 
 # Function to create a new deck
-def createDeck():
-    deckName = input("What is the name of this deck? ")
-    
+def createDeck(deckName): 
     connection = getConnection()
         
     # Create cursor to send queries, create intial decks table
     cursor = connection.cursor()
-    cursor.execute("""INSERT INTO Decks (Name)
-                        Values (?)""", (deckName,))
+    cursor.execute("INSERT INTO Decks (Name) Values (?)", (deckName,))
         
     connection.commit()
-    
-    print(f"Created deck: {deckName}\n")
-    
-    connection.close() # close database
+    connection.close()
 
 # Function shows decks
 def viewDecks():
@@ -67,29 +61,13 @@ def studyDeck():
 
 # Function shows decks, takes user input for which deck to delete, and gives confirmation of deletion
 ## Need to revisit later to fix logic with fk enforcement, I believe.
-def removeDeck():
+def removeDeck(deckID):
     connection = getConnection()
-    
     cursor = connection.cursor()
     
-    viewDecks()
-    
-    deckSelection = input('Enter the ID # of the deck you wish to remove: ')
-    
-    cursor.execute("""SELECT Name FROM Decks
-                        WHERE ID = ?""", (deckSelection,))
-    removedDeck = cursor.fetchone()
-    
-    if removedDeck is None:
-        print('\nDeck not found.\n')
-        connection.close()
-        return
-    
-    cursor.execute("""DELETE FROM Decks
-                        WHERE ID = ?""", (deckSelection,))
+    # Remove flashcards from deck, then remove deck
+    cursor.execute("DELETE FROM Flashcards WHERE DeckID = ?", (deckID,))
+    cursor.execute("DELETE FROM Decks WHERE ID = ?", (deckID,))
     
     connection.commit()
-    
-    print(f'\nRemoved "{removedDeck[0]}"!\n')
-    
     connection.close()
