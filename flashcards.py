@@ -19,11 +19,47 @@ def viewFlashCards(deckID):
         
     connection.close()
 
-def addFlashCard(deckID):
-    pass
+def addFlashCard(deckID, question, answer):
+    connection = getConnection()
+    cursor = connection.cursor()
+    
+    cursor.execute("""INSERT INTO Flashcards (DeckID, Question, Answer)
+                   VALUES (?, ?, ?)""", (deckID, question, answer))
+    
+    connection.commit()
+    connection.close()
 
-def editFlashCard(deckID):
-    pass
+def getFlashcard(cardID):
+    connection = getConnection()
+    cursor = connection.cursor()
+    
+    cursor.execute("""SELECT Question, Answer FROM Flashcards
+                   WHERE ID = ?""", (cardID,))
+    
+    flashcard = cursor.fetchone()
+    
+    connection.close()
+    
+    return flashcard
 
-def removeFlashCard(deckID):
-    pass
+def editFlashcard(cardID, question, answer):
+    connection = getConnection()
+    cursor = connection.cursor()
+    
+    cursor.execute("""UPDATE Flashcards
+                   SET Question = ?, Answer = ?
+                   WHERE ID = ?""", (question, answer, cardID))
+        
+        
+    connection.commit()
+    connection.close()
+
+def removeFlashcard(cardID):
+    connection = getConnection()
+    cursor = connection.cursor()
+    
+    cursor.execute("""DELETE FROM Flashcards
+                   WHERE ID = ?""", (cardID,))
+    
+    connection.commit()
+    connection.close()

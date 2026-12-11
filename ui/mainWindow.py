@@ -3,6 +3,7 @@ from PySide6.QtCore import Qt
 from database import getConnection
 from decks import createDeck, removeDeck
 from ui.deckEditor import DeckEditor
+from ui.studyWindow import StudyWindow
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -28,12 +29,9 @@ class MainWindow(QMainWindow):
         # Title
         title = QLabel(programName)
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(title)
         
         # Deck List
         self.deckList = QListWidget()
-        layout.addWidget(self.deckList)
-        
         
         # Horizontal Button Layout
         buttonLayout = QHBoxLayout()
@@ -43,11 +41,13 @@ class MainWindow(QMainWindow):
         studyDeckButton = QPushButton("Study Deck")
         deleteDeckButton = QPushButton("Delete Deck")
         
+        ## Layout Management
+        layout.addWidget(title)
+        layout.addWidget(self.deckList)
         layout.addWidget(createDecksButton)
         layout.addWidget(editDeckButton)
         layout.addWidget(studyDeckButton)
-        layout.addWidget(deleteDeckButton)
-        
+        layout.addWidget(deleteDeckButton) 
         layout.addLayout(buttonLayout)
         
         createDecksButton.clicked.connect(self.handleCreateDeck)
@@ -58,10 +58,15 @@ class MainWindow(QMainWindow):
         # Retrieve decks/populate list
         self.refreshDecks()
         
+        # Widget Stacks
         self.deckEditor = DeckEditor()
+        self.studyWindow = StudyWindow()
+        
         self.stack.addWidget(self.deckEditor)
+        self.stack.addWidget(self.studyWindow)
         
         self.deckEditor.backRequested.connect(lambda: self.stack.setCurrentWidget(self.deckSelection))
+        self.studyWindow.backRequested.connect(lambda: self.stack.setCurrentWidget(self.deckSelection))
         
     def refreshDecks(self):
         self.deckList.clear()
@@ -87,11 +92,6 @@ class MainWindow(QMainWindow):
             return None
         
         return selectedItems[0].data(Qt.ItemDataRole.UserRole)
-        
-        if item is None:
-            return None
-        
-        return item.data(Qt.ItemDataRole.UserRole)
     
     # Behavior of Create Deck button
     def handleCreateDeck(self):
@@ -131,8 +131,17 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "No Selection", "Please select a deck to edit.")
             return
         
+        self.deckEditor.loadDeck(deckID)
         self.stack.setCurrentWidget(self.deckEditor)
     
     # Behavior of Study Deck button
     def handleStudyDeck(self):
-        pass
+        deckID = self.getSelectedDeck()
+        
+        if deckID is None:
+            QMessageBox.warning(self, "No Selection", "Please select a deck to study.")
+            return
+        
+        
+        self.studyWindow.loadDeck(deckID)
+        self.stack.setCurrentWidget(self.studyWindow)

@@ -1,0 +1,5 @@
+# Keeps local flashcard DB out of git.
+studyGuide*.db
+studyGuide*.db-*
+
+__pycache__/
