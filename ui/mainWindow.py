@@ -4,6 +4,7 @@ from database import getConnection
 from decks import createDeck, removeDeck
 from ui.deckEditor import DeckEditor
 from ui.studyWindow import StudyWindow
+from pathlib import Path
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -65,24 +66,31 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.deckEditor)
         self.stack.addWidget(self.studyWindow)
         
-        self.deckEditor.backRequested.connect(lambda: self.stack.setCurrentWidget(self.deckSelection))
+        self.deckEditor.backRequested.connect(self.returnFromDeckEditor)
         self.studyWindow.backRequested.connect(lambda: self.stack.setCurrentWidget(self.deckSelection))
         
+    def returnFromDeckEditor(self):
+        # Update counts for cards added/removed via editor
+        self.refreshDecks()
+        self.stack.setCurrentWidget(self.deckSelection)
+    
     def refreshDecks(self):
-        self.deckList.clear()
+        #Find SQL file
+        queryPath = Path(__file__).resolve().parent.parent/"queries"/"cardCount.sql"
+        query = queryPath.read_text(encoding = "utf-8")
         
         connection = getConnection()
-        cursor = connection.cursor()
+        try:
+            decks = connection.execute(query).fetchall()
+        finally:
+            connection.close()
         
-        cursor.execute("SELECT ID, Name FROM Decks")
-        decks = cursor.fetchall()
+        self.deckList.clear()
         
-        connection.close()
-        
-        for deck in decks:
-            item = QListWidgetItem(deck[1])
-            item.setData(Qt.ItemDataRole.UserRole, deck[0])
-            
+        for deckID, deckName, cardCount in decks:
+            cardLabel = "card" if cardCount == 1 else "cards"
+            item = QListWidgetItem(f"{deckName} ({cardCount} {cardLabel})")
+            item.setData(Qt.ItemDataRole.UserRole, deckID)
             self.deckList.addItem(item)
             
     def getSelectedDeck(self):

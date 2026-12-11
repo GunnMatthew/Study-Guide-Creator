@@ -1,4 +1,5 @@
 from database import getConnection
+from pathlib import Path
 
 def viewFlashCards(deckID):
     connection = getConnection()
@@ -43,16 +44,17 @@ def getFlashcard(cardID):
     return flashcard
 
 def editFlashcard(cardID, question, answer):
-    connection = getConnection()
-    cursor = connection.cursor()
+    # Get our SQL file
+    queryPath = Path(__file__).resolve().parent/"queries"/"updateFlashcards.sql"
+    query = queryPath.read_text(encoding = "utf-8")
     
-    cursor.execute("""UPDATE Flashcards
-                   SET Question = ?, Answer = ?
-                   WHERE ID = ?""", (question, answer, cardID))
-        
-        
-    connection.commit()
-    connection.close()
+    connection = getConnection()
+    
+    try:
+        connection.execute(query, (question, answer, cardID))
+        connection.commit()
+    finally:
+        connection.close()
 
 def removeFlashcard(cardID):
     connection = getConnection()
